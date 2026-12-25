@@ -7,6 +7,11 @@
       "name": "core",
       "source": "./plugins/core",
       "description": "General helpers for finding and using my skills"
+    },
+    {
+      "name": "learning",
+      "source": "./plugins/learning",
+      "description": "Helpers for learning from videos and other material and recalling it later"
     }
   ]
 }
