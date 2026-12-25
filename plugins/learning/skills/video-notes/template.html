@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Replace VIDEO TITLE everywhere with the video's title. -->
+<title>VIDEO TITLE: notes</title>
+<meta name="claude:search" content="Revision notes for the video VIDEO TITLE. Topics in the order taught, each with a one-line summary, key points and a link to its moment in the video, plus key diagrams. A clickable topic list sits at the top.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#0b0b0c,#ececee);--mute:light-dark(#55585e,#a3a6ad);--line:light-dark(#d4d6da,#2c2f33);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.08;font-weight:600;margin:8px 0 10px}
+h2{font-size:22px;line-height:1.25;font-weight:600;margin:0 0 6px}
+a{color:inherit;text-decoration-color:var(--acc);text-underline-offset:3px}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.src{color:var(--mute);font-size:15px;margin:0}
+.note{font-size:15px;color:var(--mute);border-inline-start:3px solid var(--acc);padding:4px 0 4px 12px;margin:16px 0 0}
+nav{background:var(--card);border-radius:12px;padding:16px 18px;margin:24px 0 28px}
+nav h2{font-size:15px;color:var(--mute);font-weight:500}
+nav ol{margin:0;padding-inline-start:24px}
+nav li{padding:4px 0}
+nav a{display:inline-block;min-height:32px;padding-top:2px;text-decoration:none}
+nav a:hover{text-decoration:underline}
+section{background:var(--card);border-radius:12px;padding:18px;margin:0 0 14px}
+.t{display:inline-block;font-size:14px;font-weight:500;color:var(--acc);text-decoration:none;margin-bottom:6px;padding:6px 0}
+.one{font-size:18px;margin:0 0 8px}
+ul{margin:8px 0;padding-inline-start:22px}
+li{margin:4px 0}
+h3{font-size:15px;font-weight:600;margin:14px 0 4px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0}
+th,td{text-align:start;vertical-align:top;padding:8px;border-bottom:1px solid var(--line)}
+th{font-weight:600}
+.scroll{overflow-x:auto}
+figure{margin:12px 0 4px}
+figure img{width:100%;height:auto;border-radius:8px;border:1px solid var(--line);display:block}
+figcaption{font-size:14px;color:var(--mute);margin-top:6px}
+.top{display:inline-block;font-size:14px;color:var(--mute);margin-top:8px;padding:8px 0}
+@media(max-width:600px){body{font-size:16px}section,nav{padding:14px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>VIDEO TITLE</h1>
+  <!-- Author, length, and a link to the video. -->
+  <p class="src">AUTHOR · LENGTH · <a href="VIDEO URL">Watch on YouTube</a></p>
+  <!-- Optional: one note about anything missing (no timestamps, no images, unclear audio). Delete if not needed. -->
+  <p class="note">NOTE ABOUT MISSING PARTS</p>
+</header>
+
+<nav id="topics">
+  <h2>Topics</h2>
+  <ol>
+    <!-- One item per topic, in video order. href matches the section id. -->
+    <li><a href="#t1">TOPIC NAME</a></li>
+  </ol>
+</nav>
+
+<!-- Repeat one section per topic, in video order. Delete any part the video does not give. -->
+<section id="t1">
+  <h2>TOPIC NAME</h2>
+  <!-- Only if the time is known. -->
+  <a class="t" href="https://www.youtube.com/watch?v=VIDEO_ID&amp;t=SECONDSs">▶ MM:SS</a>
+  <p class="one">ONE-LINE EXPLANATION</p>
+  <ul>
+    <li>KEY POINT</li>
+  </ul>
+  <h3>Pros and cons</h3>
+  <ul>
+    <li><b>Pro:</b> POINT</li>
+    <li><b>Con:</b> POINT</li>
+  </ul>
+  <!-- For a comparison, use a table in place of the list. -->
+  <div class="scroll"><table>
+    <thead><tr><th>OPTION</th><th>GOOD FOR</th><th>TRADEOFF</th></tr></thead>
+    <tbody><tr><td>A</td><td>X</td><td>Y</td></tr></tbody>
+  </table></div>
+  <figure>
+    <img src="IMAGE PATH OR DATA URI" alt="WHAT THE IMAGE SHOWS">
+    <figcaption>CAPTION · MM:SS</figcaption>
+  </figure>
+  <a class="top" href="#topics">↑ Topics</a>
+</section>
+
+</main>
+</body>
+</html>

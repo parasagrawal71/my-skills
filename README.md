@@ -8,6 +8,7 @@ separately.
 | Plugin | Skill | What it does |
 |---|---|---|
 | core | list-skills | Lists available skills by plugin and what they do |
+| learning | video-notes | Turns a YouTube video or transcript into revision notes as one HTML artifact |
 
 ## Structure
 
