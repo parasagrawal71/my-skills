@@ -1,0 +1,12 @@
+{
+  "name": "my-skills",
+  "description": "My personal Claude skills, grouped by purpose",
+  "owner": { "name": "parasagrawal71" },
+  "plugins": [
+    {
+      "name": "core",
+      "source": "./plugins/core",
+      "description": "General helpers for finding and using my skills"
+    }
+  ]
+}
