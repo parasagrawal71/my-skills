@@ -283,9 +283,11 @@ Claude Code:
    - Only if the tool accepts just one file, make a self-contained copy:
      `python3 -I <skill-folder>/embed_images.py video-notes/index.html <output>.html`
 5. Clean up once the notes are published or discarded. Delete the temp folder,
-   with the transcript and any downloaded video. In web sessions, also delete
-   the session's copy of the uploaded video. On the user's own computer, never
-   delete a video file they gave. Keep the `video-notes` folder.
+   with the transcript and any downloaded video. In cloud sessions, also
+   delete the video the user uploaded for these notes, including the copy in
+   the project files. Do not ask. If a copy cannot be deleted, tell the user
+   where it is. On the user's own computer, never delete a video file they
+   gave. Keep the `video-notes` folder.
 
 Claude web/desktop: create the page as an artifact in this chat, one per chat.
 If this project's "Video notes" artifact can be opened and updated here, add
