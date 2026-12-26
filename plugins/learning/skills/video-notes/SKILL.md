@@ -184,7 +184,7 @@ chat is in one, else the repository or folder name.
 3. Put each image under its topic with a short caption and its timestamp.
 4. Claude Code: the page is `video-notes/index.html` in the current project,
    with images in `video-notes/<video-title>/images/`. Write `<video-title>`
-   in lowercase-with-hyphens. Do not create a `notes.html` per video.
+   in lowercase-with-hyphens.
    - If the video is already in the list, ask before replacing its notes. If
      the user agrees, keep its link name and its folder.
    - Before approval, change nothing in the project. In the temp folder, make
