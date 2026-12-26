@@ -8,7 +8,7 @@ separately.
 | Plugin | Skill | What it does |
 |---|---|---|
 | core | list-skills | Lists available skills by plugin and what they do |
-| learning | video-notes | Turns a YouTube video, Short, Instagram reel, video file or transcript into short revision notes, published as one HTML artifact after you approve a preview |
+| learning | video-notes | Turns a YouTube video, Short, Instagram reel, video file or transcript into short revision notes, added to one shared "Video notes" artifact after you approve a preview |
 
 ## Structure
 
