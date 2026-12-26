@@ -45,6 +45,10 @@ A new skill does not need a change in marketplace.json.
   Never delete old `renames` entries.
 - For a skill, rename the folder and `name` together, then update README.md.
 
+## Backups
+- `backup/` holds old copies of skills. Do not read, search, use or change it
+  unless I specifically ask for the backup.
+
 ## Always
 - Use lowercase-with-hyphens for plugin and skill names.
 - Do not set `version` anywhere. Updates follow git commits.

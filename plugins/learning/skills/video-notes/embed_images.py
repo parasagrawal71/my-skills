@@ -1,6 +1,6 @@
 """Put local images into an HTML file as data URIs, so it is self-contained.
 
-Usage: python3 -I embed_images.py notes.html notes-final.html
+Usage: python3 -I embed_images.py index.html output.html
 Image paths are read relative to the input file. Fails if one is missing.
 """
 import base64

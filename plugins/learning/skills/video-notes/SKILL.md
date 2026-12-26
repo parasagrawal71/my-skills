@@ -29,7 +29,11 @@ The two sets of rules below always win over this.
    the author wrote them. Do everything else from the downloaded files.
 2. Run each command once. Do not test the link first, and do not retry after
    a sign-in check, bot check or 429 error.
-3. If `video.mp4` and `video.info.json` for this video are already here, use
+3. In web sessions, or when the user gives a video file, do not contact the
+   video site at all, even if they also give a link. Use the link only for
+   timestamps and for the YouTube Data API in section 2, which is Google's
+   official API and not the video site.
+4. If `video.mp4` and `video.info.json` for this video are already here, use
    them. Do not download again for changes after the preview.
 
 ## 1. Check before starting
@@ -49,32 +53,64 @@ Input is a link to a YouTube video, Short or Instagram reel, a video file, a
 pasted transcript, or a mix, plus any screenshots. Try other video links the
 same way, but tell the user they may not work.
 
+### Web sessions: ask for the file first
+This covers Claude Code in the cloud (`CLAUDE_CODE_REMOTE` is `true`) and
+Claude web/desktop chats. Claude Code on the user's own computer skips this
+part.
+1. When the user gives a video link, do not download it. In one message, ask
+   them for what they have not given yet, with the matching websites:
+   - The video file: download it at 720p with sound and upload it here.
+   - The title and description. For a reel, there is no website for this, so
+     skip it and use the caption only if they paste it.
+
+   | Video | Download the file | Title and description |
+   |---|---|---|
+   | YouTube video or Short | https://vidssave.com/yt-downloader-4cy | https://www.breakreach.com/tools/youtube-title-description-extractor |
+   | Instagram reel | https://indown.io/reels/en6 | None |
+
+   Add one line of caution: these are third-party sites, so do not sign in or
+   install anything there, and upload only a video file such as `.mp4`.
+   For other links, ask for the file without naming a website.
+2. Stop and wait for the upload. The websites are for the user: never open
+   them yourself.
+3. If the user would rather paste a transcript with timestamps, use that, with
+   any screenshots they give.
+4. Treat the upload as temporary. Never copy it into the project, commit it or
+   publish it. Delete it from the session after publishing. The notes link to
+   the original video, as always.
+
+### Get the details and transcript
 Claude Code:
-1. Tools needed: `yt-dlp`, `ffmpeg`, `uv` and Node. Install what is missing:
+1. Tools needed: `yt-dlp`, `ffmpeg`, `uv` and Node. Install what is
+   missing. With a video file, `yt-dlp` and Node are not needed.
    - `uv tool install "yt-dlp[default]"`
    - On a Mac, `brew install uv ffmpeg node`.
    If you cannot install them, ask the user to, and ask for the transcript
    meanwhile.
-2. Cloud sessions only: if a site is blocked by the network, ask the user to
-   edit the cloud environment, open Network access and add these under
-   Allowed domains, keeping the default package manager domains on:
-   - YouTube: `www.youtube.com`, `*.googlevideo.com`
-   - Instagram (not confirmed): `www.instagram.com`, `*.cdninstagram.com`,
-     `*.fbcdn.net`
-   - Whisper model (not confirmed): `huggingface.co`, `*.huggingface.co`,
-     `*.hf.co`
+2. Cloud sessions only: if the Whisper model is blocked by the network, ask the
+   user to edit the cloud environment, open Network access and add these under
+   Allowed domains, keeping the default package manager domains on (not
+   confirmed): `huggingface.co`, `*.huggingface.co`, `*.hf.co`.
    If another domain is refused, name it from the error.
 3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
-4. Skip this for a video file. Get the details and a small copy of the video
-   with sound in one command. In cloud sessions, first tell the user that
-   YouTube often blocks cloud servers:
+4. With a video file, skip this download. Get the details and a small copy of
+   the video with sound in one command:
    `yt-dlp --ignore-config --no-playlist --js-runtimes node --extractor-args "youtube:skip=hls,dash" --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
    This gives `video.mp4`, and `video.info.json` with the title, author,
    length, description, chapters and caption tracks. If only the video
    fails, go on with the details.
    If the length is missing (common for reels), or for a video file, use
-   `ffprobe` for the length. For a video file, ask for the title if the file
-   name does not give it.
+   `ffprobe` for the length.
+   Cloud sessions, with a YouTube link: use the title and description the user
+   gave. If they did not give them, or the author is missing, get them from
+   the YouTube Data API:
+   `curl -sS "https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=<id>" > details.json`
+   It gives the title, author (`channelTitle`), length and description.
+   Chapters are the timestamps in the description, if it has any. The
+   environment adds the API key by itself, so never ask for it or look for it.
+   If the call fails, go on without it.
+   For a video file with no title, ask for it if the file name does not give
+   it.
 5. Get the transcript. Use the first of these that works:
    a. The author's own English captions, only if `subtitles` in
       `video.info.json` lists `en`, `en-US` or `en-GB`. Ask for that one:
@@ -90,7 +126,8 @@ Claude Code:
       several minutes, so tell the user. Check names against the description
       and the text on screen. Say in the note at the top of the page that the
       transcript is auto-generated and names may be misheard.
-   c. Only if Whisper cannot run: the site's auto-generated captions, `en-orig`
+   c. Only if Whisper cannot run, and never in web sessions or with a video
+      file: the site's auto-generated captions, `en-orig`
       or else `en` from `automatic_captions`. Use the command in a with
       `--write-auto-subs` in place of `--write-subs`.
    d. Ask the user to paste it (YouTube: "...more" > "Show transcript", then
@@ -99,19 +136,17 @@ Claude Code:
    `python3 -I <skill-folder>/vtt_to_text.py <file>.vtt > transcript.txt`
 6. If the site asks to sign in or to prove you are not a bot, stop sending it
    requests. If `video.mp4` was already downloaded, carry on with Whisper and
-   the frames, and tell the user. If not, stop and say so. In cloud sessions,
-   suggest running the skill in Claude Code on the user's own computer, where
-   this is rare. Mention a pasted transcript or an uploaded video file only as
-   the other choice.
+   the frames, and tell the user. If not, stop and ask for the video file or a
+   pasted transcript.
 7. If there is no sound or little speech, take the content from the
    description and the text on screen, using the frames from section 4.
 
 Claude web/desktop:
-1. Try to read the video page, its description and its transcript. The sandbox usually cannot
-   reach YouTube or Instagram. If it fails, say so plainly and ask for the
-   transcript with timestamps, the description, and screenshots of the key
-   diagrams.
-2. If the user does not provide them, make the best notes you can from what
+1. With the uploaded video, follow the Claude Code steps above if this chat can
+   run them (`ffmpeg` and Whisper).
+2. If it cannot, say so and ask for the transcript with timestamps, and
+   screenshots of the key diagrams.
+3. If the user does not provide them, make the best notes you can from what
    you have, and say what is missing.
 
 ## 3. Write the notes
@@ -165,7 +200,8 @@ Claude Code:
 7. If there is no video file, say so and make the notes without
    images, or ask for screenshots.
 
-Claude web/desktop: use only the screenshots the user uploaded. If one cannot
+Claude web/desktop: use frames from the uploaded video if this chat can make
+them, or the screenshots the user uploaded. If one cannot
 be embedded in the artifact, put the caption and timestamp in its place and
 tell the user.
 
@@ -184,7 +220,7 @@ chat is in one, else the repository or folder name.
 3. Put each image under its topic with a short caption and its timestamp.
 4. Claude Code: the page is `video-notes/index.html` in the current project,
    with images in `video-notes/<video-title>/images/`. Write `<video-title>`
-   in lowercase-with-hyphens. Do not create a `notes.html` per video.
+   in lowercase-with-hyphens.
    - If the video is already in the list, ask before replacing its notes. If
      the user agrees, keep its link name and its folder.
    - Before approval, change nothing in the project. In the temp folder, make
