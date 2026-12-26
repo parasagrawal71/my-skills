@@ -1,12 +1,17 @@
 ---
 name: video-notes
-description: Turns a YouTube video or a pasted transcript into fast revision notes, delivered as one HTML artifact with a clickable topic list, timestamp links and the key diagrams. Use when the user shares a YouTube link or transcript and asks for notes, a summary to revise from, or to "make notes of this video".
+description: Turns a YouTube video, YouTube Short, Instagram reel, uploaded video file or pasted transcript into short revision notes, previewed for approval and then published as one HTML artifact with a clickable topic list, timestamps and the key diagrams. Use when the user shares a video link, video file or transcript and asks for notes, a summary to revise from, or to "make notes of this video".
 ---
 # Video notes
 
 Goal: the user reads these notes instead of re-watching the video and recalls
-everything. Use only what the video says. Never invent content, timestamps
-or images.
+everything. Use only what the video says and shows. Never invent content,
+timestamps or images.
+
+The steps below are the tested path. If one fails in a way not covered here,
+read the error, work out the cause and try a reasonable alternative. If that
+fails too, ask the user. Never get around a sign-in or bot check. Tell the
+user at the end what you did differently.
 
 ## 1. Check before starting
 1. Artifacts: check that this environment can create an artifact (claude.ai
@@ -21,26 +26,61 @@ or images.
      artifacts list, not in any project. Then go on.
 
 ## 2. Get the source
-Input is a YouTube link, a pasted transcript, or both, plus any screenshots.
+Input is a link to a YouTube video, Short or Instagram reel, a video file, a
+pasted transcript, or a mix, plus any screenshots. Try other video links the
+same way, but tell the user they may not work.
 
 Claude Code:
-1. If `yt-dlp` is missing, tell the user to run `brew install yt-dlp`
-   (or `pipx install yt-dlp`), and ask for the transcript meanwhile.
-2. Make a temp folder with `mktemp -d`. Keep every file in it.
-3. Get the title, author, length and chapters:
-   `yt-dlp -J --skip-download "<url>" > meta.json`
-4. Get captions, preferring the author's over auto-generated:
-   `yt-dlp --skip-download --write-subs --write-auto-subs --sub-langs "en.*,en" --sub-format vtt -o "subs" "<url>"`
-   Then turn them into clean timed lines:
-   `python3 -I <skill-folder>/vtt_to_text.py subs.<lang>.vtt > transcript.txt`
-5. If YouTube blocks the download or there are no captions, say so and ask
-   the user to paste the transcript (YouTube: "...more" > "Show transcript",
-   then copy it with the timestamps).
+1. Tools needed: `yt-dlp`, `ffmpeg`, `uv` and Node. Install what is missing:
+   - `uv tool install "yt-dlp[default]"`
+   - On a Mac, `brew install uv ffmpeg node`.
+   If you cannot install them, ask the user to, and ask for the transcript
+   meanwhile.
+2. Cloud sessions only: if a site is blocked by the network, ask the user to
+   edit the cloud environment, open Network access and add these under
+   Allowed domains, keeping the default package manager domains on:
+   - YouTube: `www.youtube.com`, `*.googlevideo.com`
+   - Instagram (not confirmed): `www.instagram.com`, `*.cdninstagram.com`,
+     `*.fbcdn.net`
+   - Whisper model (not confirmed): `huggingface.co`, `*.huggingface.co`,
+     `*.hf.co`
+   If another domain is refused, name it from the error.
+3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
+4. Get the title, author, length, chapters and caption tracks:
+   `yt-dlp --js-runtimes node -J --skip-download "<url>" > meta.json`
+   If the length is missing (common for reels), or for a video file, use
+   `ffprobe` for the length and ask for the title if
+   the file name does not give it.
+5. Get the transcript. Use the first of these that works:
+   a. One caption track from `meta.json`. Pick the author's English track
+      (`subtitles`: `en`, `en-US`, `en-GB`), then `en-orig`, then `en` from
+      `automatic_captions`. Ask for that one only, since asking for several
+      causes rate limits:
+      `yt-dlp --js-runtimes node --skip-download --write-subs --write-auto-subs --sub-langs "<track>" --sub-format vtt -o subs "<url>"`
+      On a 429 error, wait a minute and retry once.
+   b. Whisper, which runs on this machine. Reels usually need it. Use the
+      video file, or get the audio with
+      `yt-dlp --js-runtimes node -f "ba/b" -o "audio.%(ext)s" "<url>"`, then:
+      `uvx whisper-ctranslate2 <file> --model small --output_format vtt --output_dir .`
+      First check there is sound with `ffprobe`. With no audio stream, Whisper
+      crashes, so skip it and go to point 7.
+      The first run downloads about 900 MB, so tell the user. Say in the
+      note at the top of the page that the transcript is auto-generated and
+      names may be misheard.
+   c. Ask the user to paste it (YouTube: "...more" > "Show transcript", then
+      copy it with the timestamps).
+   Turn a `.vtt` file into clean timed lines:
+   `python3 -I <skill-folder>/vtt_to_text.py <file>.vtt > transcript.txt`
+6. If the site asks to sign in or to prove you are not a bot, stop and ask.
+   For YouTube, ask for the transcript and screenshots. For Instagram, ask
+   for the video file. Never use the user's browser cookies or login.
+7. If there is no sound or little speech, take the content from the text on
+   screen, using the frames from section 4.
 
 Claude web/desktop:
 1. Try to read the video page or its transcript. The sandbox usually cannot
-   reach YouTube. If it fails, say so plainly and ask for the transcript with
-   timestamps, and screenshots of the key diagrams.
+   reach YouTube or Instagram. If it fails, say so plainly and ask for the
+   transcript with timestamps, and screenshots of the key diagrams.
 2. If the user does not provide them, make the best notes you can from what
    you have, and say what is missing.
 
@@ -48,17 +88,20 @@ Claude web/desktop:
 1. Read the whole transcript before writing. List every topic in the order
    the author teaches it. Use the video's chapters as a guide, but split or
    add topics where the transcript covers more.
+   Merge small neighbouring topics. Split only when the ideas are separate.
 2. For each topic write:
-   - A plain one-line explanation.
-   - Key points, only where the one-liner is not enough: definitions,
-     numbers, steps, examples, how parts connect.
+   - A plain one-line explanation. A simple topic needs nothing more.
+   - Up to 3 to 5 key points, one short line each: definitions, numbers,
+     steps, how parts connect, and examples needed to understand the topic.
+     Go over only for steps or a list the video itself gives.
    - Pros, cons and tradeoffs, only if the video gives them. A small table
      is fine for comparisons.
-   - The start time, as a link to `https://www.youtube.com/watch?v=<id>&t=<seconds>s`.
-     Only use times from the transcript or chapters. With no times, leave
-     the links out and say so once at the top.
-3. Keep it short to read, but never drop a topic or an important detail to
-   save space. There is no length limit.
+   - The start time. For YouTube videos and Shorts, link it to
+     `https://www.youtube.com/watch?v=<id>&t=<seconds>s`. For other sources
+     show plain `MM:SS`. Only use times from the transcript or chapters. With
+     no times, leave them out and say so once at the top.
+3. Keep the notes short but cover every topic. Cut repetition, filler and
+   side stories, never a topic.
 4. Do not add facts, opinions or examples the video does not give. If the
    transcript is unclear, write what was said and mark it "(unclear in
    video)".
@@ -71,13 +114,23 @@ Claude Code:
 1. Find candidate moments: topic start times, and lines where the speaker
    points at something ("as you can see", "this diagram", "here's the
    architecture", "compare").
-2. Download a small copy of the video to the temp folder:
-   `yt-dlp -f "bv*[height<=720][ext=mp4]/b[height<=720]" -o video.mp4 "<url>"`
-3. Grab one frame per candidate:
-   `ffmpeg -loglevel error -ss <seconds> -i video.mp4 -frames:v 1 -vf scale=960:-1 -q:v 5 f_<seconds>.jpg`
-4. Look at every frame. Keep only ones that clearly show what the topic
+2. Download a small copy of the video to the temp folder. Do this even if
+   captions failed:
+   `yt-dlp --js-runtimes node -S "res:720,ext:mp4" -f "bv*" -o video.mp4 "<url>"`
+3. Make contact sheets and look at them to find good frames:
+   - Vertical video:
+     `ffmpeg -loglevel error -i video.mp4 -vf "fps=1/3,scale=270:-1,tile=10x3" -q:v 5 sheet_%02d.jpg`
+   - Landscape video: use `scale=480:-1,tile=4x4` instead.
+   - Over about 5 minutes: do not cover the whole video. Put
+     `-ss <seconds> -t 45` before `-i` to cover only each candidate moment,
+     with a different sheet name for each.
+   Frames are 3 seconds apart, left to right, so positions give rough times.
+4. Grab each chosen frame at full size:
+   `ffmpeg -loglevel error -ss <seconds> -i video.mp4 -frames:v 1 -vf "scale='min(960,iw)':-1" -q:v 5 <seconds>.jpg`
+5. Look at every frame. Keep only ones that clearly show what the topic
    says. If none do, try a few seconds later, or use no image.
-5. If the video cannot be downloaded, say so and make the notes without
+6. Crop large empty areas, then look again to check no content was cut.
+7. If the video cannot be downloaded, say so and make the notes without
    images, or ask for screenshots.
 
 Claude web/desktop: use only the screenshots the user uploaded. If one cannot
@@ -86,21 +139,40 @@ tell the user.
 
 Never make up, draw or search for images elsewhere.
 
-## 5. Build the artifact
+## 5. Build the page
 1. Start from `template.html` in this skill folder. Fill in the title,
    source line, topic list and topic sections as its comments describe.
 2. Put each image under its topic with a short caption and its timestamp.
-3. Claude Code: write the page into the temp folder with images as local
-   paths, then make one self-contained file:
-   `python3 -I <skill-folder>/embed_images.py notes.html notes-final.html`
+3. Claude Code: save the page in the current project, with images as
+   relative paths (`images/<seconds>.jpg`):
+   - `video-notes/<video-title>/notes.html`
+   - `video-notes/<video-title>/images/`
+   Write `<video-title>` in lowercase-with-hyphens. If the folder already
+   exists, ask before replacing it. Keep the video, captions and contact
+   sheets in the temp folder.
+
+## 6. Preview and get approval
+1. Show the notes in chat, with a list of the images: topic, timestamp and
+   what each one shows.
+2. Claude Code on the user's computer: also give the full paths of
+   `notes.html` and the `images` folder, so the user can open them.
+   In cloud sessions, web and desktop, the chat preview is enough.
+3. Ask the user to approve or give changes, then stop and wait. Do not
+   publish or create the artifact yet.
+4. If they want changes, make them and preview again.
+
+## 7. Publish after approval
+1. Claude Code: make one self-contained file in the temp folder:
+   `python3 -I <skill-folder>/embed_images.py <project>/video-notes/<video-title>/notes.html <temp-folder>/notes-final.html`
    Publish `notes-final.html` as a new artifact titled with the video title,
    following the artifact tool's own guide.
-4. Claude web/desktop: create the page as an artifact in this chat.
-5. Do not save notes or images anywhere else. In Claude Code, delete the
-   temp folder after publishing.
+2. Claude web/desktop: create the page as an artifact in this chat.
+3. In Claude Code, delete the temp folder after publishing. Keep the
+   `video-notes` folder.
 
-## 6. Report
-1. Give the artifact link, the topic count and the image count.
+## 8. Report
+1. Give the artifact link, the topic count and the image count. In Claude
+   Code, also give the path of the kept notes folder.
 2. List anything that could not be fetched and what the user can provide
    to fill it in.
 3. In Claude Code, remind the user that the artifact is not in any project.
