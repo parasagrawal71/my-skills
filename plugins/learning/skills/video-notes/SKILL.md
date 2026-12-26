@@ -10,8 +10,27 @@ Never invent content, timestamps or images.
 
 The steps below are the tested path. If one fails in a way not covered here,
 read the error, work out the cause and try a reasonable alternative. If that
-fails too, ask the user. Never get around a sign-in or bot check. Tell the
-user at the end what you did differently.
+fails too, ask the user. Tell the user at the end what you did differently.
+The two sets of rules below always win over this.
+
+## Protect the user's accounts
+1. Contact video sites only signed out. Never use the user's cookies,
+   passwords, tokens or login, even if they are easy to reach. This covers
+   `--cookies`, `--cookies-from-browser`, `--username` and `--netrc`.
+2. Keep `--ignore-config` in every `yt-dlp` command, so saved settings cannot
+   add a login.
+3. Never open the video or its site in the user's browser, or with browser or
+   computer-use tools. They may be signed in.
+4. Never get around a sign-in or bot check. No proxies, VPNs, fake tokens or
+   other people's copies of the video.
+
+## Contact the video site as little as possible
+1. Send only the commands in section 2: one download, then captions only if
+   the author wrote them. Do everything else from the downloaded files.
+2. Run each command once. Do not test the link first, and do not retry after
+   a sign-in check, bot check or 429 error.
+3. If `video.mp4` and `video.info.json` for this video are already here, use
+   them. Do not download again for changes after the preview.
 
 ## 1. Check before starting
 1. Artifacts: check that this environment can create an artifact (claude.ai
@@ -46,9 +65,10 @@ Claude Code:
      `*.hf.co`
    If another domain is refused, name it from the error.
 3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
-4. Before asking for captions, get the details and a small copy of the video
-   with sound in one request. The site may block later requests:
-   `yt-dlp --js-runtimes node --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
+4. Skip this for a video file. Get the details and a small copy of the video
+   with sound in one command. In cloud sessions, first tell the user that
+   YouTube often blocks cloud servers:
+   `yt-dlp --ignore-config --no-playlist --js-runtimes node --extractor-args "youtube:skip=hls,dash" --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
    This gives `video.mp4`, and `video.info.json` with the title, author,
    length, description, chapters and caption tracks. If only the video
    fails, go on with the details.
@@ -56,33 +76,33 @@ Claude Code:
    `ffprobe` for the length. For a video file, ask for the title if the file
    name does not give it.
 5. Get the transcript. Use the first of these that works:
-   a. One caption track from `video.info.json`. Pick the author's English track
-      (`subtitles`: `en`, `en-US`, `en-GB`), then `en-orig`, then `en` from
-      `automatic_captions`. Ask for that one only, since asking for several
-      causes rate limits:
-      `yt-dlp --js-runtimes node --load-info-json video.info.json --skip-download --write-subs --write-auto-subs --sub-langs "<track>" --sub-format vtt -o subs`
-      On a 429 error, wait a minute and retry once. If captions are blocked
-      by a sign-in or bot check, do not retry; go to b.
-   b. Whisper, which runs on this machine. Reels usually need it. Use
+   a. The author's own English captions, only if `subtitles` in
+      `video.info.json` lists `en`, `en-US` or `en-GB`. Ask for that one:
+      `yt-dlp --ignore-config --js-runtimes node --load-info-json video.info.json --skip-download --write-subs --sub-langs "<track>" --sub-format vtt -o subs`
+      If it fails for any reason, go to b.
+   b. Whisper, which runs on this machine and does not contact the video
+      site. Use it instead of the site's auto-generated captions. Use
       `video.mp4` or the user's video file:
       `uvx whisper-ctranslate2 <file> --model small --output_format vtt --output_dir .`
       First check there is sound with `ffprobe`. With no audio stream, Whisper
       crashes, so skip it and go to point 7.
-      The first run downloads about 900 MB, so tell the user. Say in the
-      note at the top of the page that the transcript is auto-generated and
-      names may be misheard.
-   c. Ask the user to paste it (YouTube: "...more" > "Show transcript", then
+      The first run downloads about 900 MB, and an hour of video can take
+      several minutes, so tell the user. Check names against the description
+      and the text on screen. Say in the note at the top of the page that the
+      transcript is auto-generated and names may be misheard.
+   c. Only if Whisper cannot run: the site's auto-generated captions, `en-orig`
+      or else `en` from `automatic_captions`. Use the command in a with
+      `--write-auto-subs` in place of `--write-subs`.
+   d. Ask the user to paste it (YouTube: "...more" > "Show transcript", then
       copy it with the timestamps).
    Turn a `.vtt` file into clean timed lines:
    `python3 -I <skill-folder>/vtt_to_text.py <file>.vtt > transcript.txt`
 6. If the site asks to sign in or to prove you are not a bot, stop sending it
    requests. If `video.mp4` was already downloaded, carry on with Whisper and
-   the frames, and tell the user. If not, stop and ask.
-   For YouTube, ask for the transcript and screenshots. For Instagram, ask
-   for the video file. Never use the user's browser cookies or login.
-   In cloud sessions the YouTube check can come and go. Also offer to retry
-   once in about 30 minutes, which may not work, or to run the skill in
-   Claude Code on the user's own computer. Do not keep retrying.
+   the frames, and tell the user. If not, stop and say so. In cloud sessions,
+   suggest running the skill in Claude Code on the user's own computer, where
+   this is rare. Mention a pasted transcript or an uploaded video file only as
+   the other choice.
 7. If there is no sound or little speech, take the content from the
    description and the text on screen, using the frames from section 4.
 
