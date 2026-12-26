@@ -1,6 +1,6 @@
 ---
 name: video-notes
-description: Turns a YouTube video, YouTube Short, Instagram reel, uploaded video file or pasted transcript into short revision notes, previewed for approval and then added to one shared "Video notes" artifact, with a clickable list of videos and topics, timestamps and the key diagrams. Use when the user shares a video link, video file or transcript and asks for notes, a summary to revise from, or to "make notes of this video".
+description: Turns a YouTube video, YouTube Short, Instagram reel, uploaded video file or pasted transcript into short revision notes, previewed for approval and then added to the project's "Video notes" artifact, with a clickable list of videos and topics, timestamps and the key diagrams. Use when the user shares a video link, video file or transcript and asks for notes, a summary to revise from, or to "make notes of this video".
 ---
 # Video notes
 
@@ -172,8 +172,9 @@ tell the user.
 Never make up, draw or search for images elsewhere.
 
 ## 5. Build the page
-All notes live on one page, "Video notes": a list of videos, then one article
-per video.
+Each project has one page, titled "Video notes: <project>": a list of videos,
+then one article per video. `<project>` is the claude.ai project name if the
+chat is in one, else the repository or folder name.
 1. Follow the comments in `template.html` in this skill folder. Fill in the
    list item (title, author, length, topic count) and the article.
 2. Give the video a short unique link name in lowercase-with-hyphens, such as
@@ -203,22 +204,26 @@ per video.
 
 ## 7. Publish after approval
 Claude Code:
-1. Find the user's existing artifact titled exactly "Video notes". If there is
-   more than one, ask which to use.
-2. If there is one, read its live page first. If it has videos that the local
-   `video-notes/index.html` does not, or there is no local file, stop and ask.
-   Offer to start from the live page. Never drop a video. If the new link name
-   is already used there by another video, pick a different one.
+1. Find this project's artifact, titled exactly "Video notes: <project>". If
+   there is more than one, ask which to use. If there is none but one is
+   titled just "Video notes", ask if it belongs to this project. If yes, use
+   it and add the project name to its title.
+2. If there is one, read its published page first, and never drop a video:
+   - No local `video-notes/index.html`: save the published page there and add
+     the new video to it. Do not ask.
+   - The local file lacks a published video: stop and ask.
+   - The new link name is used by another video: pick a different one.
 3. Copy the new images to `video-notes/<video-title>/images/`. Then:
    - If `video-notes/index.html` exists, add the new video at the top of the
      list and add its article. Do not change the other videos. If its styles
      differ from `template.html`, update them to match, without changing any
      notes.
-   - If it does not exist, create it from `template.html`.
+   - If there is no local file and no artifact, create it from
+     `template.html`.
 4. Publish `index.html` with its images as separate files, keeping their
    relative paths (`<video-title>/images/<seconds>.jpg`). Update the existing
-   artifact, so its link stays the same. Create one titled "Video notes" only
-   if there is none. Follow the artifact tool's own guide.
+   artifact, so its link stays the same. Create one titled
+   "Video notes: <project>" if this project has none. Follow the artifact tool's own guide.
    - Keep the artifact's other files, such as images of earlier videos, even if
      they are not in the project.
    - Publish from the project or working folder. In cloud sessions the tool
@@ -228,8 +233,8 @@ Claude Code:
 5. Delete the temp folder after publishing. Keep the `video-notes` folder.
 
 Claude web/desktop: create the page as an artifact in this chat, one per chat.
-If the existing "Video notes" artifact can be opened and updated here, add the
-video to it instead, following the same rules.
+If this project's "Video notes" artifact can be opened and updated here, add
+the video to it instead, following the same rules.
 
 ## 8. Report
 1. Give the direct link to the new video, `<artifact-link>#<link-name>`, the
