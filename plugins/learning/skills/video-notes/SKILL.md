@@ -77,9 +77,9 @@ part.
    user: never open them yourself.
 3. Never generate the transcript in a web session. If the user gives only the
    transcript, use that, with any screenshots they give.
-4. Treat the upload as temporary. Never copy it into the project, commit it or
-   publish it. Delete it from the session after publishing. The notes link to
-   the original video, as always.
+4. Treat the uploaded video and the pasted transcript as temporary. Never save
+   them in the project, commit them or publish them. Delete them as section 7
+   says. The notes link to the original video, as always.
 
 ### Get the details and transcript
 Claude Code:
@@ -232,6 +232,7 @@ chat is in one, else the repository or folder name.
 3. Ask the user to approve or give changes, then stop and wait. Do not
    publish or create the artifact yet.
 4. If they want changes, make them and preview again.
+5. If they discard the notes, publish nothing and clean up as in section 7.
 
 ## 7. Publish after approval
 Claude Code:
@@ -261,7 +262,10 @@ Claude Code:
      refuses files under `/tmp`.
    - Only if the tool accepts just one file, make a self-contained copy:
      `python3 -I <skill-folder>/embed_images.py video-notes/index.html <output>.html`
-5. Delete the temp folder after publishing. Keep the `video-notes` folder.
+5. Clean up once the notes are published or discarded. Delete the temp folder,
+   with the transcript and any downloaded video. In web sessions, also delete
+   the session's copy of the uploaded video. On the user's own computer, never
+   delete a video file they gave. Keep the `video-notes` folder.
 
 Claude web/desktop: create the page as an artifact in this chat, one per chat.
 If this project's "Video notes" artifact can be opened and updated here, add
