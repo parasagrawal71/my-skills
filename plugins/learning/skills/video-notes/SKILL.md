@@ -1,6 +1,6 @@
 ---
 name: video-notes
-description: Turns a YouTube video, YouTube Short, Instagram reel, uploaded video file or pasted transcript into short revision notes, previewed for approval and then published as one HTML artifact with a clickable topic list, timestamps and the key diagrams. Use when the user shares a video link, video file or transcript and asks for notes, a summary to revise from, or to "make notes of this video".
+description: Turns a YouTube video, YouTube Short, Instagram reel, uploaded video file or pasted transcript into short revision notes, previewed for approval and then added to the project's "Video notes" artifact, with a clickable list of videos and topics, timestamps and the key diagrams. Use when the user shares a video link, video file or transcript and asks for notes, a summary to revise from, or to "make notes of this video".
 ---
 # Video notes
 
@@ -172,39 +172,74 @@ tell the user.
 Never make up, draw or search for images elsewhere.
 
 ## 5. Build the page
-1. Start from `template.html` in this skill folder. Fill in the title,
-   source line, topic list and topic sections as its comments describe.
-2. Put each image under its topic with a short caption and its timestamp.
-3. Claude Code: save the page in the current project, with images as
-   relative paths (`images/<seconds>.jpg`):
-   - `video-notes/<video-title>/notes.html`
-   - `video-notes/<video-title>/images/`
-   Write `<video-title>` in lowercase-with-hyphens. If the folder already
-   exists, ask before replacing it. Keep the video, captions and contact
-   sheets in the temp folder.
+Each project has one page, titled "Video notes: <project>": a list of videos,
+then one article per video. `<project>` is the claude.ai project name if the
+chat is in one, else the repository or folder name.
+1. Follow the comments in `template.html` in this skill folder. Fill in the
+   list item (title, author, length, topic count) and the article.
+2. Give the video a short unique link name in lowercase-with-hyphens, such as
+   `cuda`. It is the article's id, and every id inside starts with it
+   (`cuda-topics`, `cuda-t1`). Never change or reuse a link name, and do not
+   use `videos`.
+3. Put each image under its topic with a short caption and its timestamp.
+4. Claude Code: the page is `video-notes/index.html` in the current project,
+   with images in `video-notes/<video-title>/images/`. Write `<video-title>`
+   in lowercase-with-hyphens. Do not create a `notes.html` per video.
+   - If the video is already in the list, ask before replacing its notes. If
+     the user agrees, keep its link name and its folder.
+   - Before approval, change nothing in the project. In the temp folder, make
+     `preview/index.html` from the template with only the new video, and put
+     its images in `preview/<video-title>/images/`.
 
 ## 6. Preview and get approval
 1. Show the notes in chat, with a list of the images: topic, timestamp and
    what each one shows.
 2. Claude Code on the user's computer: also give the full paths of
-   `notes.html` and the `images` folder, so the user can open them.
+   `preview/index.html` and its `images` folder, so the user can open them,
+   and say where they will go in the project.
    In cloud sessions, web and desktop, the chat preview is enough.
 3. Ask the user to approve or give changes, then stop and wait. Do not
    publish or create the artifact yet.
 4. If they want changes, make them and preview again.
 
 ## 7. Publish after approval
-1. Claude Code: make one self-contained file in the temp folder:
-   `python3 -I <skill-folder>/embed_images.py <project>/video-notes/<video-title>/notes.html <temp-folder>/notes-final.html`
-   Publish `notes-final.html` as a new artifact titled with the video title,
-   following the artifact tool's own guide.
-2. Claude web/desktop: create the page as an artifact in this chat.
-3. In Claude Code, delete the temp folder after publishing. Keep the
-   `video-notes` folder.
+Claude Code:
+1. Find this project's artifact, titled exactly "Video notes: <project>". If
+   there is more than one, ask which to use. If there is none but one is
+   titled just "Video notes", ask if it belongs to this project. If yes, use
+   it and add the project name to its title.
+2. If there is one, read its published page first, and never drop a video:
+   - No local `video-notes/index.html`: save the published page there and add
+     the new video to it. Do not ask.
+   - The local file lacks a published video: stop and ask.
+   - The new link name is used by another video: pick a different one.
+3. Copy the new images to `video-notes/<video-title>/images/`. Then:
+   - If `video-notes/index.html` exists, add the new video at the top of the
+     list and add its article. Do not change the other videos. If its styles
+     differ from `template.html`, update them to match, without changing any
+     notes.
+   - If there is no local file and no artifact, create it from
+     `template.html`.
+4. Publish `index.html` with its images as separate files, keeping their
+   relative paths (`<video-title>/images/<seconds>.jpg`). Update the existing
+   artifact, so its link stays the same. Create one titled
+   "Video notes: <project>" if this project has none. Follow the artifact tool's own guide.
+   - Keep the artifact's other files, such as images of earlier videos, even if
+     they are not in the project.
+   - Publish from the project or working folder. In cloud sessions the tool
+     refuses files under `/tmp`.
+   - Only if the tool accepts just one file, make a self-contained copy:
+     `python3 -I <skill-folder>/embed_images.py video-notes/index.html <output>.html`
+5. Delete the temp folder after publishing. Keep the `video-notes` folder.
+
+Claude web/desktop: create the page as an artifact in this chat, one per chat.
+If this project's "Video notes" artifact can be opened and updated here, add
+the video to it instead, following the same rules.
 
 ## 8. Report
-1. Give the artifact link, the topic count and the image count. In Claude
-   Code, also give the path of the kept notes folder.
+1. Give the direct link to the new video, `<artifact-link>#<link-name>`, the
+   topic count and the image count. In Claude Code, also give the path of the
+   `video-notes` folder.
 2. List anything that could not be fetched and what the user can provide
    to fill it in.
 3. In Claude Code, remind the user that the artifact is not in any project.
