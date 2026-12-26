@@ -31,8 +31,7 @@ The two sets of rules below always win over this.
    a sign-in check, bot check or 429 error.
 3. In web sessions, or when the user gives a video file, do not contact the
    video site at all, even if they also give a link. Use the link only for
-   timestamps and for the YouTube Data API in section 2, which is Google's
-   official API and not the video site.
+   timestamps.
 4. If `video.mp4` and `video.info.json` for this video are already here, use
    them. Do not download again for changes after the preview.
 
@@ -60,7 +59,7 @@ part.
 1. When the user gives a video link, do not download it. In one message, ask
    them for what they have not given yet, with the matching websites:
    - The video file: download it at 720p with sound and upload it here.
-   - The title and description. For a reel, there is no website for this, so
+   - The title, author and description. For a reel, there is no website for this, so
      skip it and use the caption only if they paste it.
 
    | Video | Download the file | Title and description |
@@ -101,14 +100,7 @@ Claude Code:
    fails, go on with the details.
    If the length is missing (common for reels), or for a video file, use
    `ffprobe` for the length.
-   Cloud sessions, with a YouTube link: use the title and description the user
-   gave. If they did not give them, or the author is missing, get them from
-   the YouTube Data API:
-   `curl -sS "https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=<id>" > details.json`
-   It gives the title, author (`channelTitle`), length and description.
-   Chapters are the timestamps in the description, if it has any. The
-   environment adds the API key by itself, so never ask for it or look for it.
-   If the call fails, go on without it.
+   In web sessions, use the title, author and description the user gave.
    For a video file with no title, ask for it if the file name does not give
    it.
 5. Get the transcript. Use the first of these that works:
