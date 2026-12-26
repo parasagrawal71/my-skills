@@ -74,6 +74,9 @@ Claude Code:
 6. If the site asks to sign in or to prove you are not a bot, stop and ask.
    For YouTube, ask for the transcript and screenshots. For Instagram, ask
    for the video file. Never use the user's browser cookies or login.
+   In cloud sessions the YouTube check can come and go. Also offer to retry
+   once in about 30 minutes, which may not work, or to run the skill in
+   Claude Code on the user's own computer. Do not keep retrying.
 7. If there is no sound or little speech, take the content from the
    description and the text on screen, using the frames from section 4.
 
