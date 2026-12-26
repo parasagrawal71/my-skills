@@ -52,7 +52,7 @@ Input is a link to a YouTube video, Short or Instagram reel, a video file, a
 pasted transcript, or a mix, plus any screenshots. Try other video links the
 same way, but tell the user they may not work.
 
-### Web sessions: ask for the file first
+### Web sessions: ask for the file and transcript first
 This covers Claude Code in the cloud (`CLAUDE_CODE_REMOTE` is `true`) and
 Claude web/desktop chats. Claude Code on the user's own computer skips this
 part.
@@ -61,19 +61,22 @@ part.
    - The video file: download it at 720p with sound and upload it here.
    - The title, author and description. For a reel, there is no website for this, so
      skip it and use the caption only if they paste it.
+   - The transcript, pasted here with its timestamps if the website shows
+     them. Not needed if the video has no speech.
 
-   | Video | Download the file | Title and description |
-   |---|---|---|
-   | YouTube video or Short | https://vidssave.com/yt-downloader-4cy | https://www.breakreach.com/tools/youtube-title-description-extractor |
-   | Instagram reel | https://indown.io/reels/en6 | None |
+   | Video | Download the file | Title and description | Transcript |
+   |---|---|---|---|
+   | YouTube video or Short | https://vidssave.com/yt-downloader-4cy | https://www.breakreach.com/tools/youtube-title-description-extractor | https://youtubetotranscript.com/transcript |
+   | Instagram reel | https://indown.io/reels/en6 | None | https://speakapp.com/tools/instagram-transcript |
 
    Add one line of caution: these are third-party sites, so do not sign in or
    install anything there, and upload only a video file such as `.mp4`.
-   For other links, ask for the file without naming a website.
-2. Stop and wait for the upload. The websites are for the user: never open
-   them yourself.
-3. If the user would rather paste a transcript with timestamps, use that, with
-   any screenshots they give.
+   For other links, or a video file with no link, ask for what is missing
+   without naming a website.
+2. Stop and wait for the upload and the transcript. The websites are for the
+   user: never open them yourself.
+3. Never generate the transcript in a web session. If the user gives only the
+   transcript, use that, with any screenshots they give.
 4. Treat the upload as temporary. Never copy it into the project, commit it or
    publish it. Delete it from the session after publishing. The notes link to
    the original video, as always.
@@ -81,18 +84,14 @@ part.
 ### Get the details and transcript
 Claude Code:
 1. Tools needed: `yt-dlp`, `ffmpeg`, `uv` and Node. Install what is
-   missing. With a video file, `yt-dlp` and Node are not needed.
+   missing. With a video file, `yt-dlp` and Node are not needed. In cloud
+   sessions, only `ffmpeg` is needed.
    - `uv tool install "yt-dlp[default]"`
    - On a Mac, `brew install uv ffmpeg node`.
    If you cannot install them, ask the user to, and ask for the transcript
    meanwhile.
-2. Cloud sessions only: if the Whisper model is blocked by the network, ask the
-   user to edit the cloud environment, open Network access and add these under
-   Allowed domains, keeping the default package manager domains on (not
-   confirmed): `huggingface.co`, `*.huggingface.co`, `*.hf.co`.
-   If another domain is refused, name it from the error.
-3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
-4. With a video file, skip this download. Get the details and a small copy of
+2. Make a temp folder with `mktemp -d` and work in it. Quote every link.
+3. With a video file, skip this download. Get the details and a small copy of
    the video with sound in one command:
    `yt-dlp --ignore-config --no-playlist --js-runtimes node --extractor-args "youtube:skip=hls,dash" --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
    This gives `video.mp4`, and `video.info.json` with the title, author,
@@ -103,7 +102,10 @@ Claude Code:
    In web sessions, use the title, author and description the user gave.
    For a video file with no title, ask for it if the file name does not give
    it.
-5. Get the transcript. Use the first of these that works:
+4. Get the transcript. In web sessions, save the one the user pasted as
+   `transcript.txt` and skip a to d. Say in the note at the top of the page
+   that names may be misheard, and check them as in b. Otherwise use the first
+   of these that works:
    a. The author's own English captions, only if `subtitles` in
       `video.info.json` lists `en`, `en-US` or `en-GB`. Ask for that one:
       `yt-dlp --ignore-config --js-runtimes node --load-info-json video.info.json --skip-download --write-subs --sub-langs "<track>" --sub-format vtt -o subs`
@@ -113,31 +115,29 @@ Claude Code:
       `video.mp4` or the user's video file:
       `uvx whisper-ctranslate2 <file> --model small --output_format vtt --output_dir .`
       First check there is sound with `ffprobe`. With no audio stream, Whisper
-      crashes, so skip it and go to point 7.
+      crashes, so skip it and go to point 6.
       The first run downloads about 900 MB, and an hour of video can take
       several minutes, so tell the user. Check names against the description
       and the text on screen. Say in the note at the top of the page that the
       transcript is auto-generated and names may be misheard.
-   c. Only if Whisper cannot run, and never in web sessions or with a video
-      file: the site's auto-generated captions, `en-orig`
-      or else `en` from `automatic_captions`. Use the command in a with
-      `--write-auto-subs` in place of `--write-subs`.
+   c. Only if Whisper cannot run, and never with a video file: the site's
+      auto-generated captions, `en-orig` or else `en` from
+      `automatic_captions`. Use the command in a with `--write-auto-subs` in place of `--write-subs`.
    d. Ask the user to paste it (YouTube: "...more" > "Show transcript", then
       copy it with the timestamps).
    Turn a `.vtt` file into clean timed lines:
    `python3 -I <skill-folder>/vtt_to_text.py <file>.vtt > transcript.txt`
-6. If the site asks to sign in or to prove you are not a bot, stop sending it
+5. If the site asks to sign in or to prove you are not a bot, stop sending it
    requests. If `video.mp4` was already downloaded, carry on with Whisper and
    the frames, and tell the user. If not, stop and ask for the video file or a
    pasted transcript.
-7. If there is no sound or little speech, take the content from the
+6. If there is no sound or little speech, take the content from the
    description and the text on screen, using the frames from section 4.
 
 Claude web/desktop:
-1. With the uploaded video, follow the Claude Code steps above if this chat can
-   run them (`ffmpeg` and Whisper).
-2. If it cannot, say so and ask for the transcript with timestamps, and
-   screenshots of the key diagrams.
+1. Use the uploaded video and pasted transcript, following the Claude Code
+   steps above for cloud sessions if this chat can run `ffmpeg`.
+2. If it cannot, say so and ask for screenshots of the key diagrams.
 3. If the user does not provide them, make the best notes you can from what
    you have, and say what is missing.
 
@@ -183,7 +183,10 @@ Claude Code:
    - Over about 5 minutes: do not cover the whole video. Put
      `-ss <seconds> -t 45` before `-i` to cover only each candidate moment,
      with a different sheet name for each.
-   Frames are 3 seconds apart, left to right, so positions give rough times.
+   - Transcript with no times and no chapters: cover the whole video at
+     `fps=1/10` to find the moments.
+   Frames are 3 seconds apart (10 at `fps=1/10`), left to right, so positions
+   give rough times.
 4. Grab each chosen frame at full size:
    `ffmpeg -loglevel error -ss <seconds> -i video.mp4 -frames:v 1 -vf "scale='min(960,iw)':-1" -q:v 5 <seconds>.jpg`
 5. Look at every frame. Keep only ones that clearly show what the topic
