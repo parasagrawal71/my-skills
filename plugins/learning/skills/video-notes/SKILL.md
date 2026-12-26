@@ -29,7 +29,7 @@ The two sets of rules below always win over this.
    the author wrote them. Do everything else from the downloaded files.
 2. Run each command once. Do not test the link first, and do not retry after
    a sign-in check, bot check or 429 error.
-3. In web sessions, or when the user gives a video file, do not contact the
+3. In Manual mode, or when the user gives a video file, do not contact the
    video site at all, even if they also give a link. Use the link only for
    timestamps.
 4. If `video.mp4` and `video.info.json` for this video are already here, use
@@ -46,19 +46,28 @@ The two sets of rules below always win over this.
      can reopen it in the right one.
    - Claude Code: tell the user the artifact will be in their claude.ai
      artifacts list, not in any project. Then go on.
+3. Mode: show these two options and wait for the user's choice, every time the
+   skill is used and on every device. Skip this only if the user already named
+   one in the request.
+   1) **Manual**: you download the video and paste its details and transcript,
+      using websites I give you. Works everywhere, as I never contact the
+      video site.
+   2) **Automated**: I download the video and make the transcript myself. Less
+      work for you, but YouTube often blocks this in cloud sessions.
+   Follow only the chosen mode. Ask this together with the project question,
+   if there is one.
 
 ## 2. Get the source
 Input is a link to a YouTube video, Short or Instagram reel, a video file, a
 pasted transcript, or a mix, plus any screenshots. Try other video links the
 same way, but tell the user they may not work.
 
-### Web sessions: ask for the file and transcript first
-This covers Claude Code in the cloud (`CLAUDE_CODE_REMOTE` is `true`) and
-Claude web/desktop chats. Claude Code on the user's own computer skips this
-part.
+### Manual mode: ask for the inputs first
+In Automated mode, skip this part.
 1. When the user gives a video link, do not download it. In one message, ask
    them for what they have not given yet, with the matching websites:
-   - The video file: download it at 720p with sound and upload it here.
+   - The video file: download it at 720p with sound and upload it here. On
+     the user's own computer, the file path is enough.
    - The title, author and description. For a reel, there is no website for this, so
      skip it and use the caption only if they paste it.
    - The transcript, pasted here with its timestamps if the website shows
@@ -75,7 +84,7 @@ part.
    without naming a website.
 2. Stop and wait for the upload and the transcript. The websites are for the
    user: never open them yourself.
-3. Never generate the transcript in a web session. If the user gives only the
+3. Never generate the transcript in Manual mode. If the user gives only the
    transcript, use that, with any screenshots they give.
 4. Treat the uploaded video and the pasted transcript as temporary. Never save
    them in the project, commit them or publish them. Delete them as section 7
@@ -84,25 +93,33 @@ part.
 ### Get the details and transcript
 Claude Code:
 1. Tools needed: `yt-dlp`, `ffmpeg`, `uv` and Node. Install what is
-   missing. With a video file, `yt-dlp` and Node are not needed. In cloud
-   sessions, only `ffmpeg` is needed.
+   missing. With a video file, `yt-dlp` and Node are not needed. In
+   Manual mode, only `ffmpeg` is needed.
    - `uv tool install "yt-dlp[default]"`
    - On a Mac, `brew install uv ffmpeg node`.
    If you cannot install them, ask the user to, and ask for the transcript
    meanwhile.
-2. Make a temp folder with `mktemp -d` and work in it. Quote every link.
-3. With a video file, skip this download. Get the details and a small copy of
-   the video with sound in one command:
+2. Automated mode in cloud sessions: if a site is blocked by the network, ask
+   the user to edit the cloud environment, open Network access and add all of
+   these under Allowed domains, keeping the default package manager domains on:
+   - YouTube: `www.youtube.com`, `*.googlevideo.com`
+   - Instagram (not confirmed): `www.instagram.com`, `*.cdninstagram.com`,
+     `*.fbcdn.net`
+   - Whisper model: `huggingface.co`, `us.aws.cdn.hf.co`
+   If another domain is refused, name it from the error.
+3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
+4. In Manual mode, or with a video file, skip this download. Get the details
+   and a small copy of the video with sound in one command:
    `yt-dlp --ignore-config --no-playlist --js-runtimes node --extractor-args "youtube:skip=hls,dash" --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
    This gives `video.mp4`, and `video.info.json` with the title, author,
    length, description, chapters and caption tracks. If only the video
    fails, go on with the details.
    If the length is missing (common for reels), or for a video file, use
    `ffprobe` for the length.
-   In web sessions, use the title, author and description the user gave.
+   In Manual mode, use the title, author and description the user gave.
    For a video file with no title, ask for it if the file name does not give
    it.
-4. Get the transcript. In web sessions, save the one the user pasted as
+5. Get the transcript. In Manual mode, save the one the user pasted as
    `transcript.txt` and skip a to d. Say in the note at the top of the page
    that names may be misheard, and check them as in b. Otherwise use the first
    of these that works:
@@ -113,31 +130,34 @@ Claude Code:
    b. Whisper, which runs on this machine and does not contact the video
       site. Use it instead of the site's auto-generated captions. Use
       `video.mp4` or the user's video file:
-      `uvx whisper-ctranslate2 <file> --model small --output_format vtt --output_dir .`
+      `HF_HUB_DISABLE_XET=1 uvx whisper-ctranslate2 <file> --model small --output_format vtt --output_dir .`
+      The setting in front keeps the model download on the domains in point 2.
       First check there is sound with `ffprobe`. With no audio stream, Whisper
-      crashes, so skip it and go to point 6.
+      crashes, so skip it and go to point 7.
       The first run downloads about 900 MB, and an hour of video can take
       several minutes, so tell the user. Check names against the description
       and the text on screen. Say in the note at the top of the page that the
       transcript is auto-generated and names may be misheard.
    c. Only if Whisper cannot run, and never with a video file: the site's
       auto-generated captions, `en-orig` or else `en` from
-      `automatic_captions`. Use the command in a with `--write-auto-subs` in place of `--write-subs`.
+      `automatic_captions`. Use the command in a with `--write-auto-subs`
+      in place of `--write-subs`.
    d. Ask the user to paste it (YouTube: "...more" > "Show transcript", then
       copy it with the timestamps).
    Turn a `.vtt` file into clean timed lines:
    `python3 -I <skill-folder>/vtt_to_text.py <file>.vtt > transcript.txt`
-5. If the site asks to sign in or to prove you are not a bot, stop sending it
+6. If the site asks to sign in or to prove you are not a bot, stop sending it
    requests. If `video.mp4` was already downloaded, carry on with Whisper and
-   the frames, and tell the user. If not, stop and ask for the video file or a
-   pasted transcript.
-6. If there is no sound or little speech, take the content from the
+   the frames, and tell the user. If not, stop, say so and offer to go on in
+   Manual mode.
+7. If there is no sound or little speech, take the content from the
    description and the text on screen, using the frames from section 4.
 
 Claude web/desktop:
-1. Use the uploaded video and pasted transcript, following the Claude Code
-   steps above for cloud sessions if this chat can run `ffmpeg`.
-2. If it cannot, say so and ask for screenshots of the key diagrams.
+1. Follow the Claude Code steps above for the chosen mode, as far as this chat
+   can run them.
+2. If Automated cannot run here, say so and offer to go on in Manual mode. If
+   `ffmpeg` cannot run, ask for screenshots of the key diagrams.
 3. If the user does not provide them, make the best notes you can from what
    you have, and say what is missing.
 
