@@ -29,7 +29,11 @@ The two sets of rules below always win over this.
    the author wrote them. Do everything else from the downloaded files.
 2. Run each command once. Do not test the link first, and do not retry after
    a sign-in check, bot check or 429 error.
-3. If `video.mp4` and `video.info.json` for this video are already here, use
+3. If the user gives a video file, do not contact the video site at all, even
+   if they also give a link. Use the link only for timestamps and for the
+   YouTube Data API in section 2, which is Google's official API and not the
+   video site.
+4. If `video.mp4` and `video.info.json` for this video are already here, use
    them. Do not download again for changes after the preview.
 
 ## 1. Check before starting
@@ -73,8 +77,16 @@ Claude Code:
    length, description, chapters and caption tracks. If only the video
    fails, go on with the details.
    If the length is missing (common for reels), or for a video file, use
-   `ffprobe` for the length. For a video file, ask for the title if the file
-   name does not give it.
+   `ffprobe` for the length.
+   Cloud sessions, with a YouTube link: if the user gave a video file, or the
+   download is blocked, get the details from the YouTube Data API:
+   `curl -sS "https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=<id>" > details.json`
+   It gives the title, author (`channelTitle`), length and description.
+   Chapters are the timestamps in the description, if it has any. The
+   environment adds the API key by itself, so never ask for it or look for it.
+   If the call fails, go on without it and offer to use a pasted description.
+   For a video file with no details, ask for the title if the file name does
+   not give it.
 5. Get the transcript. Use the first of these that works:
    a. The author's own English captions, only if `subtitles` in
       `video.info.json` lists `en`, `en-US` or `en-GB`. Ask for that one:
