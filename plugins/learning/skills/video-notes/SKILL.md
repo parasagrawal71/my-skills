@@ -69,7 +69,7 @@ Claude Code:
      `*.hf.co`
    If another domain is refused, name it from the error.
 3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
-4. Skip this for a video file. Get the details and a small copy of the video
+4. With a video file, skip this download. Get the details and a small copy of the video
    with sound in one command. In cloud sessions, first tell the user that
    YouTube often blocks cloud servers:
    `yt-dlp --ignore-config --no-playlist --js-runtimes node --extractor-args "youtube:skip=hls,dash" --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
