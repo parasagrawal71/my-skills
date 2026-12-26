@@ -49,9 +49,9 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 <main>
 <header>
   <h1>VIDEO TITLE</h1>
-  <!-- Author, length, and a link to the video. -->
-  <p class="src">AUTHOR · LENGTH · <a href="VIDEO URL">Watch on YouTube</a></p>
-  <!-- Optional: one note about anything missing (no timestamps, no images, unclear audio). Delete if not needed. -->
+  <!-- Author, length, and a link to the video. For an uploaded file with no link, delete the link. -->
+  <p class="src">AUTHOR · LENGTH · <a href="VIDEO URL">Watch video</a></p>
+  <!-- Optional: one note about anything missing (no timestamps, no images, auto-generated transcript). Delete if not needed. -->
   <p class="note">NOTE ABOUT MISSING PARTS</p>
 </header>
 
@@ -66,7 +66,7 @@ figcaption{font-size:14px;color:var(--mute);margin-top:6px}
 <!-- Repeat one section per topic, in video order. Delete any part the video does not give. -->
 <section id="t1">
   <h2>TOPIC NAME</h2>
-  <!-- Only if the time is known. -->
+  <!-- Only if the time is known. If the site has no timestamp links, use <span class="t">MM:SS</span>. -->
   <a class="t" href="https://www.youtube.com/watch?v=VIDEO_ID&amp;t=SECONDSs">▶ MM:SS</a>
   <p class="one">ONE-LINE EXPLANATION</p>
   <ul>

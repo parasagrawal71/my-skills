@@ -1,13 +1,14 @@
-"""Turn a YouTube .vtt caption file into clean lines: "[MM:SS] text".
+"""Turn a .vtt caption file (YouTube or Whisper) into clean lines: "[MM:SS] text".
 
 Usage: python3 -I vtt_to_text.py captions.vtt > transcript.txt
 Auto-generated captions repeat each line as it scrolls; recent repeats are dropped.
 """
+import html
 import re
 import sys
 from collections import deque
 
-TIME = re.compile(r"^(\d+):(\d\d):(\d\d)\.\d+ --> ")
+TIME = re.compile(r"^(?:(\d+):)?(\d\d):(\d\d)\.\d+ --> ")
 TAG = re.compile(r"<[^>]+>")
 
 
@@ -24,13 +25,13 @@ def main(path):
             line = raw.strip()
             t = TIME.match(line)
             if t:
-                h, m, s = map(int, t.groups())
+                h, m, s = (int(x or 0) for x in t.groups())
                 start = h * 3600 + m * 60 + s
                 continue
             if not line or line == "WEBVTT" or line.isdigit() or "-->" in line \
                     or line.startswith(("Kind:", "Language:", "NOTE")):
                 continue
-            text = TAG.sub("", line).strip()
+            text = html.unescape(TAG.sub("", line)).replace("\xa0", " ").strip()
             if text and text not in seen:
                 seen.append(text)
                 out.append(f"[{stamp(start)}] {text}")
