@@ -46,21 +46,25 @@ Claude Code:
      `*.hf.co`
    If another domain is refused, name it from the error.
 3. Make a temp folder with `mktemp -d` and work in it. Quote every link.
-4. Get the title, author, length, description, chapters and caption tracks:
-   `yt-dlp --js-runtimes node -J --skip-download "<url>" > meta.json`
+4. Before asking for captions, get the details and a small copy of the video
+   with sound in one request. The site may block later requests:
+   `yt-dlp --js-runtimes node --write-info-json -S "res:720,ext:mp4" -f "bv*+ba/bv*/b" --merge-output-format mp4 -o "video.%(ext)s" "<url>"`
+   This gives `video.mp4`, and `video.info.json` with the title, author,
+   length, description, chapters and caption tracks. If only the video
+   fails, go on with the details.
    If the length is missing (common for reels), or for a video file, use
-   `ffprobe` for the length and ask for the title if
-   the file name does not give it.
+   `ffprobe` for the length. For a video file, ask for the title if the file
+   name does not give it.
 5. Get the transcript. Use the first of these that works:
-   a. One caption track from `meta.json`. Pick the author's English track
+   a. One caption track from `video.info.json`. Pick the author's English track
       (`subtitles`: `en`, `en-US`, `en-GB`), then `en-orig`, then `en` from
       `automatic_captions`. Ask for that one only, since asking for several
       causes rate limits:
-      `yt-dlp --js-runtimes node --skip-download --write-subs --write-auto-subs --sub-langs "<track>" --sub-format vtt -o subs "<url>"`
-      On a 429 error, wait a minute and retry once.
-   b. Whisper, which runs on this machine. Reels usually need it. Use the
-      video file, or get the audio with
-      `yt-dlp --js-runtimes node -f "ba/b" -o "audio.%(ext)s" "<url>"`, then:
+      `yt-dlp --js-runtimes node --load-info-json video.info.json --skip-download --write-subs --write-auto-subs --sub-langs "<track>" --sub-format vtt -o subs`
+      On a 429 error, wait a minute and retry once. If captions are blocked
+      by a sign-in or bot check, do not retry; go to b.
+   b. Whisper, which runs on this machine. Reels usually need it. Use
+      `video.mp4` or the user's video file:
       `uvx whisper-ctranslate2 <file> --model small --output_format vtt --output_dir .`
       First check there is sound with `ffprobe`. With no audio stream, Whisper
       crashes, so skip it and go to point 7.
@@ -71,7 +75,9 @@ Claude Code:
       copy it with the timestamps).
    Turn a `.vtt` file into clean timed lines:
    `python3 -I <skill-folder>/vtt_to_text.py <file>.vtt > transcript.txt`
-6. If the site asks to sign in or to prove you are not a bot, stop and ask.
+6. If the site asks to sign in or to prove you are not a bot, stop sending it
+   requests. If `video.mp4` was already downloaded, carry on with Whisper and
+   the frames, and tell the user. If not, stop and ask.
    For YouTube, ask for the transcript and screenshots. For Instagram, ask
    for the video file. Never use the user's browser cookies or login.
    In cloud sessions the YouTube check can come and go. Also offer to retry
@@ -122,9 +128,7 @@ Claude Code:
 1. Find candidate moments: topic start times, and lines where the speaker
    points at something ("as you can see", "this diagram", "here's the
    architecture", "compare").
-2. Download a small copy of the video to the temp folder. Do this even if
-   captions failed:
-   `yt-dlp --js-runtimes node -S "res:720,ext:mp4" -f "bv*" -o video.mp4 "<url>"`
+2. Use `video.mp4` from section 2, or the user's video file.
 3. Make contact sheets and look at them to find good frames:
    - Vertical video:
      `ffmpeg -loglevel error -i video.mp4 -vf "fps=1/3,scale=270:-1,tile=10x3" -q:v 5 sheet_%02d.jpg`
@@ -138,7 +142,7 @@ Claude Code:
 5. Look at every frame. Keep only ones that clearly show what the topic
    says. If none do, try a few seconds later, or use no image.
 6. Crop large empty areas, then look again to check no content was cut.
-7. If the video cannot be downloaded, say so and make the notes without
+7. If there is no video file, say so and make the notes without
    images, or ask for screenshots.
 
 Claude web/desktop: use only the screenshots the user uploaded. If one cannot
